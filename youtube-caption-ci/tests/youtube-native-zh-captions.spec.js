@@ -3,12 +3,22 @@ const path = require('path');
 const fs = require('fs');
 
 const VIDEO_URL = process.env.YOUTUBE_TEST_URL ||
-  'https://www.youtube.com/watch?v=rKXQ8GN0KsE&hl=en';
+  'https://www.youtube.com/watch?v=-FOCpMAww28&hl=en';
 const USERSCRIPT = path.resolve(__dirname, '../../userscripts/youtube-native-zh-caption-repair.user.js');
 
 function ccButton(page) {
-  // Current YouTube player uses ytp-subtitles-button; keep accessible-name fallbacks.
   return page.locator('#movie_player .ytp-subtitles-button, #movie_player button[aria-label*="Subtitles"], #movie_player button[title*="Subtitles"]').first();
+}
+async function revealPlayerControls(page) {
+  const player = page.locator('#movie_player');
+  await player.scrollIntoViewIfNeeded();
+  const bounds = await player.boundingBox();
+  if (bounds) {
+    await page.mouse.move(bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.5);
+  } else {
+    await player.hover();
+  }
+  await page.waitForTimeout(900);
 }
 async function clickMenuItem(page, pattern, timeout = 15000) {
   const item = page.locator('.ytp-menuitem').filter({ hasText: pattern }).first();
@@ -18,13 +28,15 @@ async function clickMenuItem(page, pattern, timeout = 15000) {
 async function enableChineseAutoTranslate(page) {
   const player = page.locator('#movie_player');
   const cc = ccButton(page);
+  await revealPlayerControls(page);
   await expect(cc).toBeVisible({ timeout: 45000 });
   if ((await cc.getAttribute('aria-pressed')) !== 'true') await cc.click();
   await page.waitForTimeout(1200);
+  await revealPlayerControls(page);
   await player.locator('.ytp-settings-button').click();
   await clickMenuItem(page, /字幕|Subtitles|Closed captions/i);
   await clickMenuItem(page, /自动翻译|Auto-translate/i);
-  await clickMenuItem(page, /中文（简体）|中文\\s*\\(简体\\)|Chinese\\s*\\(Simplified\\)/i);
+  await clickMenuItem(page, /中文（简体）|中文\s*\(简体\)|Chinese\s*\(Simplified\)/i);
   await page.waitForTimeout(6000);
 }
 async function visibleChineseCaption(page) {
@@ -32,12 +44,12 @@ async function visibleChineseCaption(page) {
   const deadline = Date.now() + 25000;
   while (Date.now() < deadline) {
     const joined = (await segments.allTextContents().catch(() => [])).join('').trim();
-    if (/[\\u3400-\\u9fff]/.test(joined)) return joined;
+    if (/[\u3400-\u9fff]/.test(joined)) return joined;
     await page.waitForTimeout(500);
   }
   return '';
 }
-test('48 Hours native Simplified Chinese captions survive three CC off/on cycles', async ({ page }) => {
+test('TED native Simplified Chinese captions survive three CC off/on cycles', async ({ page }) => {
   const diagnostics = [];
   fs.mkdirSync('artifacts', { recursive: true });
   page.on('console', msg => {
@@ -62,6 +74,7 @@ test('48 Hours native Simplified Chinese captions survive three CC off/on cycles
       playerFound: !!player,
       playerClass: player?.className || null,
       ccButtons: document.querySelectorAll('#movie_player .ytp-subtitles-button, #movie_player .ytp-captions-button').length,
+      ccButtonLabel: document.querySelector('#movie_player .ytp-subtitles-button')?.getAttribute('aria-label') || null,
       videoReadyState: video?.readyState ?? null,
       videoError: video?.error?.message || null,
       playabilityStatus: p?.playabilityStatus?.status || null,
@@ -83,23 +96,25 @@ test('48 Hours native Simplified Chinese captions survive three CC off/on cycles
   } catch (error) {
     diagnostics.push('SETUP_FAILED ' + error.message);
     await page.screenshot({ path: 'artifacts/setup-failed.png' }).catch(() => {});
-    fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\\n') + '\\n');
+    fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\n') + '\n');
     throw error;
   }
 
   const initial = await visibleChineseCaption(page);
-  expect(initial, 'No Chinese text after selecting YouTube Auto-translate').toMatch(/[\\u3400-\\u9fff]/);
+  expect(initial, 'No Chinese text after selecting YouTube Auto-translate').toMatch(/[\u3400-\u9fff]/);
   const cc = ccButton(page);
   for (let round = 1; round <= 3; round++) {
+    await revealPlayerControls(page);
     await cc.click();
     await expect(cc).toHaveAttribute('aria-pressed', 'false', { timeout: 7000 });
     await page.waitForTimeout(1200);
+    await revealPlayerControls(page);
     await cc.click();
     await expect(cc).toHaveAttribute('aria-pressed', 'true', { timeout: 7000 });
     const text = await visibleChineseCaption(page);
-    expect(text, `Chinese captions missing after CC cycle ${round}`).toMatch(/[\\u3400-\\u9fff]/);
-    diagnostics.push(`PASS cycle ${round}: ${text.slice(0, 100)}`);
+    expect(text, \`Chinese captions missing after CC cycle \${round}\`).toMatch(/[\u3400-\u9fff]/);
+    diagnostics.push(\`PASS cycle \${round}: \${text.slice(0, 100)}\`);
   }
-  await page.screenshot({ path: 'artifacts/48hours-chinese-captions.png' });
-  fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\\n') + '\\n');
+  await page.screenshot({ path: 'artifacts/TED-chinese-captions.png' });
+  fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\n') + '\n');
 });
