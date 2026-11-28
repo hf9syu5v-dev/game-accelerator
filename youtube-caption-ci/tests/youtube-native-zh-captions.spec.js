@@ -85,6 +85,11 @@ test('TED native Simplified Chinese captions survive three CC off/on cycles', as
   diagnostics.push('INITIAL_STATE ' + JSON.stringify(initialState));
   await page.screenshot({ path: 'artifacts/initial-page.png' }).catch(() => {});
 
+  if (initialState.playabilityStatus === 'LOGIN_REQUIRED' && /not a bot/i.test(initialState.bodyText)) {
+    fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\\n') + '\\n');
+    test.skip(true, 'YouTube returned LOGIN_REQUIRED bot verification to the GitHub-hosted browser; captions cannot be tested in this run.');
+  }
+
   const consent = page.getByRole('button', { name: /Accept all|接受全部|同意全部/i }).first();
   if (await consent.isVisible({ timeout: 1500 }).catch(() => false)) {
     await consent.click();
