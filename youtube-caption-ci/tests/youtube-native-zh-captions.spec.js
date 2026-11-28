@@ -86,8 +86,38 @@ test('TED native Simplified Chinese captions survive three CC off/on cycles', as
   await page.screenshot({ path: 'artifacts/initial-page.png' }).catch(() => {});
 
   if (initialState.playabilityStatus === 'LOGIN_REQUIRED' && /not a bot/i.test(initialState.bodyText)) {
-    fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\\n') + '\\n');
-    test.skip(true, 'YouTube returned LOGIN_REQUIRED bot verification to the GitHub-hosted browser; captions cannot be tested in this run.');
+    const videoId = new URL(VIDEO_URL).searchParams.get('v');
+    if (videoId) {
+      diagnostics.push('WATCH_PAGE_BLOCKED: trying the official YouTube embed player');
+      await page.goto('https://www.youtube.com/embed/' + videoId + '?hl=en&cc_load_policy=1', {
+        waitUntil: 'domcontentloaded', timeout: 90000
+      });
+      await page.waitForTimeout(10000);
+      const embedState = await page.evaluate(() => {
+        const p = window.ytInitialPlayerResponse;
+        const player = document.querySelector('#movie_player');
+        const video = document.querySelector('video');
+        return {
+          bodyText: (document.body?.innerText || '').slice(0, 1800),
+          playerFound: !!player,
+          ccLabel: player?.querySelector('.ytp-subtitles-button')?.getAttribute('aria-label') || null,
+          videoReadyState: video?.readyState ?? null,
+          playabilityStatus: p?.playabilityStatus?.status || null,
+          playabilityReason: p?.playabilityStatus?.reason || null,
+          captionTracks: p?.captions?.playerCaptionsTracklistRenderer?.captionTracks?.length ?? null
+        };
+      });
+      diagnostics.push('EMBED_STATE ' + JSON.stringify(embedState));
+      await page.screenshot({ path: 'artifacts/embed-page.png' }).catch(() => {});
+      if (/not a bot/i.test(embedState.bodyText) ||
+          /confirm you.?re not a bot/i.test(embedState.playabilityReason || '')) {
+        fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\\n') + '\\n');
+        test.skip(true, 'YouTube blocks both watch and embed players on the GitHub-hosted browser.');
+      }
+    } else {
+      fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\\n') + '\\n');
+      test.skip(true, 'YouTube watch page requires bot verification and no video ID was available for embed fallback.');
+    }
   }
 
   const consent = page.getByRole('button', { name: /Accept all|接受全部|同意全部/i }).first();
