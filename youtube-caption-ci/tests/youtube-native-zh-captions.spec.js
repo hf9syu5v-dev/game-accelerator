@@ -110,7 +110,7 @@ test('TED native Simplified Chinese captions survive three CC off/on cycles', as
       });
       diagnostics.push('EMBED_STATE ' + JSON.stringify(embedState));
       await page.screenshot({ path: 'artifacts/embed-page.png' }).catch(() => {});
-      if (/not a bot|Error 153|Video player configuration error/i.test(embedState.bodyText) ||
+      if (/not a bot|Error 153|Video player configuration error|Error code:\\s*152|This video is unavailable/i.test(embedState.bodyText) ||
           /confirm you.?re not a bot/i.test(embedState.playabilityReason || '')) {
         fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\\n') + '\\n');
         test.skip(true, 'YouTube blocks the watch page or rejects the embedded player on the GitHub-hosted browser.');
