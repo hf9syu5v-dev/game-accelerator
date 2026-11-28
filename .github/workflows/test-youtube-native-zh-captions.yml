@@ -38,7 +38,7 @@ jobs:
           mkdir -p artifacts
           node --check ../userscripts/youtube-native-zh-caption-repair.user.js
           node --test tests/userscript-fallback.unit.cjs
-          npx playwright test
+          xvfb-run -a npx playwright test
       - name: Upload screenshots and diagnostics
         if: always()
         uses: actions/upload-artifact@v4
