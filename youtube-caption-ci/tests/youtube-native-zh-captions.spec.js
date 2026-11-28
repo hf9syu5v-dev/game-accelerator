@@ -112,8 +112,8 @@ test('TED native Simplified Chinese captions survive three CC off/on cycles', as
     await cc.click();
     await expect(cc).toHaveAttribute('aria-pressed', 'true', { timeout: 7000 });
     const text = await visibleChineseCaption(page);
-    expect(text, \`Chinese captions missing after CC cycle \${round}\`).toMatch(/[\u3400-\u9fff]/);
-    diagnostics.push(\`PASS cycle \${round}: \${text.slice(0, 100)}\`);
+    expect(text, 'Chinese captions missing after CC cycle ' + round).toMatch(/[\u3400-\u9fff]/);
+    diagnostics.push('PASS cycle ' + round + ': ' + text.slice(0, 100));
   }
   await page.screenshot({ path: 'artifacts/TED-chinese-captions.png' });
   fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\n') + '\n');
