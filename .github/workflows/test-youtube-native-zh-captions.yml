@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       video_url:
-        description: YouTube 48 Hours video URL (optional)
+        description: Public English YouTube video URL (optional)
         required: false
         type: string
 jobs:
@@ -30,10 +30,10 @@ jobs:
       - name: Install Chromium
         working-directory: youtube-caption-ci
         run: npx playwright install --with-deps chromium
-      - name: Run three CC off/on cycles on 48 Hours
+      - name: Run three CC off/on cycles on TED
         working-directory: youtube-caption-ci
         env:
-          YOUTUBE_TEST_URL: ${{ inputs.video_url || 'https://www.youtube.com/watch?v=rKXQ8GN0KsE' }}
+          YOUTUBE_TEST_URL: ${{ inputs.video_url || 'https://www.youtube.com/watch?v=-FOCpMAww28' }}
         run: |
           mkdir -p artifacts
           npx playwright test
