@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube 原生简体中文字幕修复器
 // @namespace    local.youtube.native.zh.repair
-// @version      1.2.0
+// @version      1.2.1
 // @description  对 YouTube 原生 timedtext 自动翻译请求做简体中文语言代码兼容回退；不创建字幕层。
 // @match        https://www.youtube.com/*
 // @run-at       document-start
@@ -18,8 +18,8 @@
     try {
       const raw = input instanceof Request ? input.url : String(input);
       const u = new URL(raw, location.href);
-      const isYouTube = /(^|\\.)youtube\\.com$/i.test(u.hostname);
-      const isTimedtext = /(?:^|\\/)api\\/timedtext$|(?:^|\\/)timedtext$/i.test(u.pathname);
+      const isYouTube = /(^|\.)youtube\.com$/i.test(u.hostname);
+      const isTimedtext = /(?:^|\/)api\/timedtext$|(?:^|\/)timedtext$/i.test(u.pathname);
       if (!isYouTube || !isTimedtext || !u.searchParams.has('tlang')) return null;
       return u;
     } catch { return null; }
@@ -44,7 +44,7 @@
     } catch {}
     // YouTube caption XML may be <transcript><text>...</text></transcript>
     // or srv3 <timedtext><body><p>...</p></body></timedtext>.
-    return /<(?:text|p)\\b[^>]*>[\\s\\S]*?\\S[\\s\\S]*?<\\/(?:text|p)>/i.test(s);
+    return /<(?:text|p)\b[^>]*>[\s\S]*?\S[\s\S]*?<\/(?:text|p)>/i.test(s);
   }
 
   if (typeof originalFetch === 'function') {
@@ -96,7 +96,7 @@
       return originalOpen.apply(this, arguments);
     };
     XMLHttpRequest.prototype.send = function() {
-      if (this.__ytZhRepairUrl && /(?:\\/api)?\\/timedtext(?:[?#]|$)/i.test(this.__ytZhRepairUrl)) {
+      if (this.__ytZhRepairUrl && /(?:\/api)?\/timedtext(?:[?#]|$)/i.test(this.__ytZhRepairUrl)) {
         this.addEventListener('load', function() {
           let length = 'unavailable';
           try {
@@ -109,5 +109,5 @@
       return originalSend.apply(this, arguments);
     };
   }
-  log('v1.2.0 已加载；只处理 YouTube 原生 timedtext 简体中文翻译请求');
+  log('v1.2.1 已加载；只处理 YouTube 原生 timedtext 简体中文翻译请求');
 })();
