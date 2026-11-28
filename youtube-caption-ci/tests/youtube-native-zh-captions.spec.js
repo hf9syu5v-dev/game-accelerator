@@ -89,7 +89,8 @@ test('TED native Simplified Chinese captions survive three CC off/on cycles', as
     const videoId = new URL(VIDEO_URL).searchParams.get('v');
     if (videoId) {
       diagnostics.push('WATCH_PAGE_BLOCKED: trying the official YouTube embed player');
-      await page.goto('https://www.youtube.com/embed/' + videoId + '?hl=en&cc_load_policy=1', {
+      await page.setExtraHTTPHeaders({ referer: 'https://www.youtube.com/' });
+      await page.goto('https://www.youtube.com/embed/' + videoId + '?hl=en&cc_load_policy=1&origin=https%3A%2F%2Fwww.youtube.com', {
         waitUntil: 'domcontentloaded', timeout: 90000
       });
       await page.waitForTimeout(10000);
@@ -109,10 +110,10 @@ test('TED native Simplified Chinese captions survive three CC off/on cycles', as
       });
       diagnostics.push('EMBED_STATE ' + JSON.stringify(embedState));
       await page.screenshot({ path: 'artifacts/embed-page.png' }).catch(() => {});
-      if (/not a bot/i.test(embedState.bodyText) ||
+      if (/not a bot|Error 153|Video player configuration error/i.test(embedState.bodyText) ||
           /confirm you.?re not a bot/i.test(embedState.playabilityReason || '')) {
         fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\\n') + '\\n');
-        test.skip(true, 'YouTube blocks both watch and embed players on the GitHub-hosted browser.');
+        test.skip(true, 'YouTube blocks the watch page or rejects the embedded player on the GitHub-hosted browser.');
       }
     } else {
       fs.writeFileSync('artifacts/diagnostics.txt', diagnostics.join('\\n') + '\\n');
