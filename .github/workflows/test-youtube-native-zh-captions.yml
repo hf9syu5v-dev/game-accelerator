@@ -42,5 +42,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: youtube-native-zh-caption-evidence
-          path: youtube-caption-ci/artifacts/
+          path: |\n            youtube-caption-ci/artifacts/\n            youtube-caption-ci/test-results/
           if-no-files-found: warn
