@@ -1,4 +1,4 @@
-name: YouTube native Simplified Chinese captions (48 Hours)
+name: YouTube native Simplified Chinese captions
 on:
   push:
     paths:
@@ -30,13 +30,14 @@ jobs:
       - name: Install Chromium
         working-directory: youtube-caption-ci
         run: npx playwright install --with-deps chromium
-      - name: Run three CC off/on cycles on TED
+      - name: Run unit and native-player caption tests
         working-directory: youtube-caption-ci
         env:
           YOUTUBE_TEST_URL: ${{ inputs.video_url || 'https://www.youtube.com/watch?v=-FOCpMAww28' }}
         run: |
           mkdir -p artifacts
           node --check ../userscripts/youtube-native-zh-caption-repair.user.js
+          node --test tests/userscript-fallback.unit.cjs
           npx playwright test
       - name: Upload screenshots and diagnostics
         if: always()
