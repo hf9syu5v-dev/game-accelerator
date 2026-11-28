@@ -36,6 +36,7 @@ jobs:
           YOUTUBE_TEST_URL: ${{ inputs.video_url || 'https://www.youtube.com/watch?v=-FOCpMAww28' }}
         run: |
           mkdir -p artifacts
+          node --check ../userscripts/youtube-native-zh-caption-repair.user.js
           npx playwright test
       - name: Upload screenshots and diagnostics
         if: always()
